@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اتاق تیم محتوا — پنل ۵ دقیقه‌ای مدیر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Clean, Minimal Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="live-pill">
+          <span class="rec-dot"></span>
+          <span>تیم فعال ۲۴/۷</span>
+        </div>
+        <div>
+          <h1>اتاق تیم محتوا</h1>
+          <p class="subtitle">چک‌لیست روزانه مدیر · هر کس دستش بالاست را تایید کنید</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="pending-counter" id="pendingCounter">
+          <span>✋ منتظر تایید: <strong id="pendingCountNum">0</strong></span>
+        </div>
+        <button class="btn btn-primary" id="allowAllBtn" disabled>
+          ✓ تایید همه (Allow)
+        </button>
+        <div class="more-menu-wrap">
+          <button class="btn btn-ghost" id="moreMenuBtn" title="ابزارهای بیشتر">⋯ بیشتر</button>
+          <div class="more-dropdown" id="moreDropdown" hidden>
+            <button id="mentorUpgradeBtn">🎓 آپدیت دانش تیم</button>
+            <button id="proposeHireBtn">🤝 پیشنهاد استخدام دستیار</button>
+            <button id="triggerRequestBtn">✋ تست بالا بردن دست</button>
+            <button id="toggleAutoBtn" data-active="true">⚡ کار خودکار: روشن</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Clean Teacher-View Room -->
+      <section class="room-stage-wrapper">
+        <div class="room-stage" id="roomStage">
+          <!-- Back Wall + Ceiling Lights -->
+          <div class="room-back-wall">
+            <div class="wall-wood-slats"></div>
+            <div class="ceiling-lamps">
+              <div class="pendant-lamp">
+                <div class="lamp-cord"></div>
+                <div class="lamp-shade"></div>
+                <div class="lamp-bulb"></div>
+                <div class="lamp-cone"></div>
+              </div>
+              <div class="pendant-lamp">
+                <div class="lamp-cord"></div>
+                <div class="lamp-shade"></div>
+                <div class="lamp-bulb"></div>
+                <div class="lamp-cone"></div>
+              </div>
+              <div class="pendant-lamp">
+                <div class="lamp-cord"></div>
+                <div class="lamp-shade"></div>
+                <div class="lamp-bulb"></div>
+                <div class="lamp-cone"></div>
+              </div>
+            </div>
+            <div class="wall-sconce left"></div>
+            <div class="wall-sconce right"></div>
+            <div class="wall-board" id="wallGoalBoard">
+              <div class="wall-board-title">📌 تابلوی اهداف تیم (پیج تاریخ ایران)</div>
+              <div class="wall-goals-papers">
+                <span class="wall-sticky s1" id="goalMonth1">ماه اول: ۱,۰۰۰ فالوئر</span>
+                <span class="wall-sticky s2" id="goalMonth2">ماه دوم: ۳۰,۰۰۰ ویو</span>
+                <span class="wall-sticky s3" id="goalDaily">روزانه: ۱ ریلز وایرال</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Warm Wooden Parquet Floor -->
+          <div class="room-floor-parquet">
+            <div class="floor-ambient-glow"></div>
+            <div class="plant p-back-r">🌿</div>
+            <div class="plant p-back-l">🌱</div>
+
+            <!-- 6+ Employee Desks (Facing Manager) -->
+            <div class="desks-classroom" id="desksGrid"></div>
+
+            <!-- Executive Row (Opposite Direction: Facing the Team!) -->
+            <div class="executive-row" id="executiveRow">
+              <div class="exec-desk ceo-desk" id="ceoDeskCard">
+                <div class="exec-desk-surface">
+                  <div class="exec-avatar">👑</div>
+                  <div class="exec-info">
+                    <strong>میز بزرگ مدیرعامل (آرش)</strong>
+                    <span id="ceoStatusText">تایید خودکار کارها فعال · تیم بدون توقف کار می‌کند</span>
+                  </div>
+                </div>
+                <div class="exec-badge" id="ceoAutoCountBadge">۰ تایید خودکار</div>
+              </div>
+
+              <div class="exec-desk owner-desk" id="ownerDeskCard">
+                <div class="exec-desk-surface">
+                  <div class="exec-avatar">🏆</div>
+                  <div class="exec-info">
+                    <strong>میز شما (مالک و مدیر کل)</strong>
+                    <span id="ownerStatusText">فقط تصمیمات خیلی مهم به میز شما می‌آید</span>
+                  </div>
+                </div>
+                <div class="exec-badge owner-badge" id="ownerPendingBadge">۰ تصمیم مهم</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Focused 5-Minute Manager Sidebar -->
+      <aside class="inspector-panel">
+        <div class="sidebar-tabs four-tabs">
+          <button class="tab-btn active" data-tab="inbox" id="tabInbox">
+            ✋ تاییدیه‌ها <span class="badge" id="queueBadge">0</span>
+          </button>
+          <button class="tab-btn" data-tab="messages" id="tabMessages">
+            📬 صندوق پیام
+          </button>
+          <button class="tab-btn" data-tab="launch" id="tabLaunch">
+            🚀 پیج فعال
+          </button>
+          <button class="tab-btn" data-tab="agent" id="tabAgent">
+            👤 عضو
+          </button>
+        </div>
+
+        <!-- Tab 1: 5-Minute Manager Inbox -->
+        <div class="panel-section tab-content" id="panelInbox">
+          <div class="permission-queue" id="permissionQueue">
+            <div class="empty-state">همه چیز مرتب است؛ الان کسی منتظر تایید نیست.</div>
+          </div>
+
+          <div class="daily-digest">
+            <h3>📊 خلاصه وضعیت امروز تیم</h3>
+            <ul class="digest-list" id="digestList"></ul>
+          </div>
+        </div>
+
+        <!-- Tab 2: Team Message Center (No need to go back to chat!) -->
+        <div class="panel-section tab-content" id="panelMessages" hidden>
+          <div class="team-chat-feed" id="teamChatFeed"></div>
+          <div class="task-input-row" style="margin-top:10px;">
+            <input type="text" id="ownerMessageInput" placeholder="پیام یا دستور به آرش و تیم بنویسید..." />
+            <button class="btn btn-primary" id="sendOwnerMsgBtn">ارسال</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Viral Page Launch Blueprint -->
+        <div class="panel-section tab-content" id="panelLaunch" hidden>
+          <div id="launchBlueprintBody" class="agent-detail-body"></div>
+        </div>
+
+        <!-- Tab 3: Selected Agent Details (Clean, On-Demand) -->
+        <div class="panel-section tab-content" id="panelAgent" hidden>
+          <div id="agentDetailBody" class="agent-detail-body"></div>
+
+          <details class="tech-details">
+            <summary>📋 دستورالعمل تخصصی و سوابق اخیر</summary>
+            <div id="agentSopBody" class="tech-details-body"></div>
+            <ul class="activity-log" id="activityLog"></ul>
+          </details>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

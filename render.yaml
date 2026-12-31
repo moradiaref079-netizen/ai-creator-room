@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: ai-creator-room
+    runtime: python
+    buildCommand: ""
+    startCommand: "python server.py"
+    plan: free
