@@ -512,11 +512,10 @@ def grant_xp_locked(agent, amount, reason=None):
 def build_fresh_state():
     agents = []
     for p in AGENT_PROFILES:
-        is_dep = p["id"] == "deputy"
         agents.append({
             **p,
-            "status": "requesting" if is_dep else "working",
-            "pendingRequest": "🎬 انتخاب موضوع ریلز فردا: ۳ گزینه آماده است؛ یکی را انتخاب کنید تا تیم فوراً بسازد." if is_dep else None,
+            "status": "working",
+            "pendingRequest": None,
             "pendingHire": None,
             "approvedCount": 0,
             "autoApprovedByDeputy": 0,
@@ -558,12 +557,33 @@ def build_fresh_state():
                 "text": "سلام رئیس! تمام تیم در حال بررسی پیج و گفتگو با هم هستند. کارهای عادی را من خودکار Allow می‌کنم؛ ۳ موضوع پربازدید برای ریلز فردا را در صف تایید گذاشتم تا هر کدام را می‌پسندید انتخاب کنید. همین‌جا هم می‌توانید مستقیم به ما پیام بدهید."
             }
         ],
-        "reelOutputs": [],
+        "reelOutputs": [
+            {
+                "id": "out_shushtar_active",
+                "title": "راز سازه‌های آبی شوشتر (توربین دو هزار ساله)",
+                "slot": "۲۰:۳۰ امشب",
+                "status": "تحویل‌شده به پرامپت‌نویس و در حال تولید ویدیو در NotebookLM ✓",
+                "fileName": "",
+                "specs": "1080×1920 (9:16) · ۶۰ ثانیه · تایید ناظر و سئو",
+                "summary": "قلاب ۳ ثانیه‌ای: فکر کن دو هزار سال پیش بدون برق، یه شهر رو با آب خنک می‌کردن و برق‌آبی می‌ساختن!",
+                "caption": "فکر کن دو هزار سال پیش بدون برق، یه شهر رو با آب خنک می‌کردن و برق‌آبی می‌ساختن!\n\nنظر شما درباره این شاهکار تاریخ ایران چیه؟ 👇\n\n#تاریخ_ایران #شوشتر #ایران_باستان #مهندسی_باستان"
+            }
+        ],
         "reelPipeline": {
-            "stage": "awaiting_user_choice",
-            "selectedIdea": None,
+            "stage": "handoff_complete",
+            "selectedIdea": {
+                "id": "idea_shushtar",
+                "title": "راز سازه‌های آبی شوشتر (توربین دو هزار ساله)",
+                "hook": "فکر کن دو هزار سال پیش بدون برق، یه شهر رو با آب خنک می‌کردن و برق‌آبی می‌ساختن!",
+                "viralScore": "۹۴٪ احتمال وایرال (Share بالا)",
+                "bestHour": "۲۰:۳۰ امشب"
+            },
             "handoffHistory": [
-                "🔍 رادار + 💡 اسپارک + 📊 کوانت ۳ موضوع پربازدید جدید را بررسی و برای انتخاب شما ارسال کردند."
+                "۱. ✅ موضوع «راز سازه‌های آبی شوشتر» انتخاب و نهایی شد.",
+                "۲. ✍️ پرامپت‌نویس: پرامپت NotebookLM ساخته شد و به تولید ویدیو تحویل گردید.",
+                "۳. 👁️ ناظر (Vision QC): ابعاد ۱۰۸۰×۱۹۲۰، حاشیه امن زیرنویس و لحن روانشناسی تایید شد.",
+                "۴. 🔎 سئو: کلمات کلیدی و هشتگ‌های تاریخ ایران اضافه شد.",
+                "۵. 📊 کوانت: ساعت طلایی ۲۰:۳۰ با ۹۴٪ احتمال وایرال ثبت گردید."
             ],
             "ideaOptions": [
                 {
@@ -708,42 +728,29 @@ def load_or_init_state():
                         "text": "صندوق پیام‌های تیم فعال شد! تمام گفتگوها، ایده‌ها و خروجی‌های تیم از این پس همین‌جا برایتان ارسال می‌شود."
                     }
                 ])
-                data["schemaVersion"] = 9
-                # Put Arash (CEO) in requesting state with tomorrow's 3 Reel choices in the UI!
-                data["reelPipeline"] = {
-                    "stage": "awaiting_user_choice",
-                    "selectedIdea": None,
-                    "handoffHistory": [
-                        "👑 آرش (مدیرعامل): ۳ موضوع وایرال فردا از رادار، اسپارک و کوانت جمع‌بندی شد؛ یکی را انتخاب کنید."
-                    ],
-                    "ideaOptions": [
-                        {
-                            "id": "idea_shushtar",
-                            "title": "راز سازه‌های آبی شوشتر (توربین دو هزار ساله)",
-                            "hook": "فکر کن دو هزار سال پیش بدون برق، یه شهر رو با آب خنک می‌کردن و برق‌آبی می‌ساختن!",
-                            "viralScore": "۹۴٪ احتمال وایرال (Share بالا)",
-                            "bestHour": "۲۰:۳۰ فردا"
-                        },
-                        {
-                            "id": "idea_ibnsina",
-                            "title": "حقه روانی ابن‌سینا برای درمان بیماریِ بدون دارو",
-                            "hook": "یه شاهزاده فقط با یه جمله ابن‌سینا حالش خوب شد؛ ماجرا چی بود؟",
-                            "viralScore": "۹۱٪ احتمال وایرال (Retention بالا)",
-                            "bestHour": "۲۱:۰۰ فردا"
-                        },
-                        {
-                            "id": "idea_qanat",
-                            "title": "مهندسی غیرممکن قنات (چطور وسط کویر رودخانه ساختند؟)",
-                            "hook": "چطور ۵۰ کیلومتر زیرِ زمین رو بدون جی‌پی‌اس طوری کَندَن که یک میلی‌متر هم خطا نداشت؟",
-                            "viralScore": "۸۹٪ احتمال وایرال (Save بالا)",
-                            "bestHour": "۲۰:۳۰ پس‌فردا"
-                        }
+                data["schemaVersion"] = 11
+                # Ensure Arash never loops and deduplicate reelOutputs by title
+                if data.get("reelPipeline", {}).get("stage") == "awaiting_user_choice":
+                    data["reelPipeline"]["stage"] = "handoff_complete"
+                    chosen = data["reelPipeline"]["ideaOptions"][0]
+                    data["reelPipeline"]["selectedIdea"] = chosen
+                    data["reelPipeline"]["handoffHistory"] = [
+                        f"۱. ✅ موضوع «{chosen['title']}» نهایی و به پرامپت‌نویس تحویل شد.",
+                        "۲. ✍️ پرامپت‌نویس: پرامپت NotebookLM آماده و ارسال شد.",
+                        "۳. 👁️ ناظر (Vision QC) و 🔎 سئو تایید شدند."
                     ]
-                }
+                seen_titles = set()
+                unique_outs = []
+                for o in data.get("reelOutputs", []):
+                    t = o.get("title")
+                    if t not in seen_titles:
+                        seen_titles.add(t)
+                        unique_outs.append(o)
+                data["reelOutputs"] = unique_outs
                 for a in data["agents"]:
                     if a.get("isDeputy") or a["id"] == "deputy":
-                        a["status"] = "requesting"
-                        a["pendingRequest"] = "🎬 انتخاب موضوع ریلز فردا: ۳ گزینه آماده است؛ یکی را از کارت زیر انتخاب کنید تا تیم فوراً بسازد."
+                        a["status"] = "working"
+                        a["pendingRequest"] = None
                 return data
                 data["launchBlueprint"] = {
                     "chosenNiche": "پیج فعال شما: تاریخ شگفت‌انگیز ایران (ساخته‌شده با پروفایل و برند گاید آماده)",
@@ -870,9 +877,9 @@ def generate_agent_reply(agent, user_text):
 
 
 def autonomous_worker_loop():
-    """Runs 24/7 in background at 2x speed: Deputy handles routine requests, only important ones go to Manager."""
+    """Runs 24/7 in background at 4x turbo speed: Deputy handles routine requests, only important ones go to Manager."""
     while True:
-        time.sleep(3)
+        time.sleep(1.5)
         with STATE_LOCK:
             if not STATE.get("autoSimulate", True):
                 continue
@@ -882,7 +889,7 @@ def autonomous_worker_loop():
             all_workers = [a for a in STATE["agents"] if not a.get("isDeputy")]
 
             if all_workers:
-                for agent in random.sample(all_workers, min(2, len(all_workers))):
+                for agent in random.sample(all_workers, min(3, len(all_workers))):
                     agent["completedCycles"] = agent.get("completedCycles", 0) + 1
                     agent["currentTask"] = random.choice(agent["autonomous_tasks"])
                     agent["sampleOutput"] = random.choice(agent["outputs"])
@@ -1154,7 +1161,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                         "۴. 🔎 سئو: کلمات کلیدی و هشتگ‌های تاریخ ایران اضافه شد.",
                         f"۵. 📊 کوانت (آمار و احتمال): ساعت طلایی {chosen['bestHour']} با {chosen['viralScore']} ثبت گردید."
                     ]
-                    outs = STATE.setdefault("reelOutputs", [])
+                    outs = [o for o in STATE.setdefault("reelOutputs", []) if o.get("title") != chosen["title"]]
                     outs.insert(0, {
                         "id": f"out_{chosen['id']}_{int(time.time())}",
                         "title": chosen["title"],
