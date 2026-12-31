@@ -25,9 +25,9 @@
   scene.background = new THREE.Color(0x0f1420);
   scene.fog = new THREE.FogExp2(0x0f1420, 0.022);
 
-  const camera = new THREE.PerspectiveCamera(42, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
-  const defaultCamPos = new THREE.Vector3(0, 8.6, 12.6);
-  const defaultTarget = new THREE.Vector3(0, 1.0, -0.5);
+  const camera = new THREE.PerspectiveCamera(45, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
+  const defaultCamPos = new THREE.Vector3(0, 10.4, 15.2);
+  const defaultTarget = new THREE.Vector3(0, 0.9, -0.4);
   camera.position.copy(defaultCamPos);
   camera.lookAt(defaultTarget);
 
@@ -44,8 +44,8 @@
   let prevX = 0;
   let prevY = 0;
   let camAngleY = 0;
-  let camAngleX = 0.56;
-  let camDist = 14.8;
+  let camAngleX = 0.58;
+  let camDist = 17.8;
 
   function updateCameraOrbit() {
     const x = Math.sin(camAngleY) * Math.cos(camAngleX) * camDist;
@@ -77,8 +77,8 @@
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       camAngleY = 0;
-      camAngleX = 0.56;
-      camDist = 14.8;
+      camAngleX = 0.58;
+      camDist = 17.8;
       updateCameraOrbit();
     });
   }
@@ -210,8 +210,16 @@
   const oakTopMat = new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.45, metalness: 0.05 });
   const walnutTopMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.38, metalness: 0.1 });
   const chairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+  const glassWallMat = new THREE.MeshPhysicalMaterial({
+    color: 0x94a3b8,
+    transparent: true,
+    opacity: 0.22,
+    roughness: 0.15,
+    metalness: 0.1
+  });
+  const dividerFrameMat = new THREE.MeshStandardMaterial({ color: 0x3f2b1d, roughness: 0.55 });
 
-  const agentMeshes = new Map(); // id -> { group, rightArm, leftArm, head, lampGlow, worldPos }
+  const agentMeshes = new Map(); // id -> { group, rightArm, leftArm, head, lampGlow, anchorLocal }
 
   function build3DStation(agent, x, z, facingFront = true, isExec = false) {
     const group = new THREE.Group();
@@ -224,6 +232,38 @@
     const deskD = isExec ? 1.05 : 0.88;
     const deskH = 0.82;
     const topMat = isExec ? walnutTopMat : oakTopMat;
+    const agentColor = new THREE.Color(agent.color || '#38bdf8');
+
+    // Individual Room / Cubicle Floor Rug + Glass Partitions!
+    const cubW = isExec ? 3.2 : 2.95;
+    const cubD = isExec ? 2.2 : 2.35;
+    const rug = new THREE.Mesh(
+      new THREE.BoxGeometry(cubW, 0.025, cubD),
+      new THREE.MeshStandardMaterial({ color: agentColor, transparent: true, opacity: 0.18, roughness: 0.85 })
+    );
+    rug.position.set(0, 0.012, -0.05);
+    rug.receiveShadow = true;
+    group.add(rug);
+
+    // Side Frosted Glass Partitions (Left & Right) + Wood Posts
+    [-cubW / 2, cubW / 2].forEach((px) => {
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.35, cubD - 0.15), glassWallMat);
+      glass.position.set(px, 0.68, -0.05);
+      group.add(glass);
+
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.42, 0.08), dividerFrameMat);
+      post.position.set(px, 0.71, cubD / 2 - 0.12);
+      post.castShadow = true;
+      group.add(post);
+    });
+
+    // Back Partition Accent Strip
+    const backTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(cubW, 0.06, 0.06),
+      new THREE.MeshBasicMaterial({ color: agentColor })
+    );
+    backTrim.position.set(0, 1.38, -cubD / 2 + 0.04);
+    group.add(backTrim);
 
     // 4 Real 3D Desk Legs!
     const legGeo = new THREE.CylinderGeometry(0.04, 0.035, deskH, 12);
@@ -330,47 +370,111 @@
     skull.castShadow = true;
     head.add(skull);
 
-    // Hair Cap
+    // Hair Cap + Distinct Character Features per Agent!
+    const styleIdx = Math.abs((agent.id || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % 4;
     const hair = new THREE.Mesh(
-      new THREE.SphereGeometry(0.25, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.SphereGeometry(0.255, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
       hairMat
     );
     hair.rotation.x = -0.2;
     head.add(hair);
 
-    // Eyes (facing +Z toward the manager!)
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), eyeMat);
-    leftEye.position.set(-0.085, 0.02, 0.22);
-    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), eyeMat);
-    rightEye.position.set(0.085, 0.02, 0.22);
-    head.add(leftEye, rightEye);
+    if (styleIdx === 1) {
+      // Top tuft / spiky hair
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.16, 10), hairMat);
+      tuft.position.set(0, 0.25, 0.05);
+      tuft.rotation.x = 0.25;
+      head.add(tuft);
+    } else if (styleIdx === 2) {
+      // Side headphones
+      const band = new THREE.Mesh(
+        new THREE.TorusGeometry(0.255, 0.025, 8, 20, Math.PI),
+        new THREE.MeshStandardMaterial({ color: agentColor, metalness: 0.6 })
+      );
+      band.position.y = 0.02;
+      head.add(band);
+    } else if (styleIdx === 3) {
+      // Stylish light beard / goatee
+      const beard = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 14, 10, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.4),
+        hairMat
+      );
+      beard.position.set(0, -0.09, 0.13);
+      head.add(beard);
+    }
+
+    // 3D Glasses for analytical agents
+    if (agent.glasses) {
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7 });
+      const lRim = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.01, 8, 16), frameMat);
+      lRim.position.set(-0.085, 0.02, 0.235);
+      const rRim = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.01, 8, 16), frameMat);
+      rRim.position.set(0.085, 0.02, 0.235);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.012), frameMat);
+      bridge.position.set(0, 0.025, 0.238);
+      head.add(lRim, rRim, bridge);
+    }
+
+    // Eyes with Sclera + Iris + Eyebrows + Nose + Ears + Smile (Human-like!)
+    const scleraMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    [-0.082, 0.082].forEach((ex) => {
+      const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), scleraMat);
+      sclera.position.set(ex, 0.025, 0.215);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 10), pupilMat);
+      pupil.position.set(ex, 0.025, 0.236);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.015), hairMat);
+      brow.position.set(ex, 0.075, 0.228);
+      head.add(sclera, pupil, brow);
+    });
+
+    // Ears
+    [-0.235, 0.235].forEach((earX) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), skinMat);
+      ear.scale.set(0.55, 1.0, 0.7);
+      ear.position.set(earX, 0.0, 0.0);
+      head.add(ear);
+    });
+
+    // Subtle Human Nose
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.065, 10), skinMat);
+    nose.position.set(0, -0.015, 0.245);
+    nose.rotation.x = Math.PI * 0.45;
+    head.add(nose);
+
+    const mouth = new THREE.Mesh(
+      new THREE.TorusGeometry(0.045, 0.01, 8, 12, Math.PI),
+      new THREE.MeshBasicMaterial({ color: 0x9a3412 })
+    );
+    mouth.position.set(0, -0.085, 0.215);
+    mouth.rotation.z = Math.PI;
+    head.add(mouth);
 
     charGroup.add(head);
 
-    // Left Arm (pivots from shoulder)
+    // Left Arm (hands resting ON TOP of desk at Y = 0.88, never inside desk!)
     const leftArm = new THREE.Group();
-    leftArm.position.set(-0.28, 0.48, 0);
-    const leftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.42, 12), shirtMat);
-    leftSleeve.position.set(0, -0.16, 0.14);
-    leftSleeve.rotation.x = -0.9;
+    leftArm.position.set(-0.27, 0.48, 0.02);
+    const leftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.052, 0.36, 12), shirtMat);
+    leftSleeve.position.set(0.04, -0.1, 0.16);
+    leftSleeve.rotation.x = -1.18;
     leftSleeve.castShadow = true;
     leftArm.add(leftSleeve);
-    const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), skinMat);
-    leftHand.position.set(0, -0.28, 0.34);
+    const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 12), skinMat);
+    leftHand.position.set(0.07, -0.16, 0.34);
     leftArm.add(leftHand);
     charGroup.add(leftArm);
 
-    // Right Arm (raises high when requesting Allow!)
+    // Right Arm (hands ON TOP of desk; raises high when requesting Allow!)
     const rightArm = new THREE.Group();
-    rightArm.position.set(0.28, 0.48, 0);
-    const rightSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.42, 12), shirtMat);
-    rightSleeve.position.set(0, -0.16, 0.14);
-    rightSleeve.rotation.x = -0.9;
+    rightArm.position.set(0.27, 0.48, 0.02);
+    const rightSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.052, 0.36, 12), shirtMat);
+    rightSleeve.position.set(-0.04, -0.1, 0.16);
+    rightSleeve.rotation.x = -1.18;
     rightSleeve.castShadow = true;
     rightArm.add(rightSleeve);
-    const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), skinMat);
-    rightHand.position.set(0, -0.28, 0.34);
+    const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 12), skinMat);
+    rightHand.position.set(-0.07, -0.16, 0.34);
     rightArm.add(rightHand);
     charGroup.add(rightArm);
 
@@ -403,14 +507,14 @@
       }
     }
 
-    // Position employees in neat rows facing camera (+Z)
+    // Position employees in well-spaced partitioned 3D cubicles facing camera (+Z)
     const cols = 4;
     employees.forEach((agent, idx) => {
       const row = Math.floor(idx / cols);
       const col = idx % cols;
       const rowCount = Math.min(cols, employees.length - row * cols);
-      const x = (col - (rowCount - 1) / 2) * 3.1;
-      const z = -4.8 + row * 2.75;
+      const x = (col - (rowCount - 1) / 2) * 3.55;
+      const z = -5.4 + row * 3.2;
 
       if (!agentMeshes.has(agent.id)) {
         agentMeshes.set(agent.id, build3DStation(agent, x, z, true, false));
@@ -422,9 +526,9 @@
     // Position CEO opposite-facing at the front!
     if (ceo) {
       if (!agentMeshes.has(ceo.id)) {
-        agentMeshes.set(ceo.id, build3DStation(ceo, -2.2, 4.1, false, true));
+        agentMeshes.set(ceo.id, build3DStation(ceo, -2.5, 4.6, false, true));
       } else {
-        agentMeshes.get(ceo.id).group.position.set(-2.2, 0, 4.1);
+        agentMeshes.get(ceo.id).group.position.set(-2.5, 0, 4.6);
       }
     }
 
@@ -455,11 +559,13 @@
       const isSelected = agent.id === selectedId;
       el.className = `r3d-tag ${isReq ? 'is-req' : ''} ${isSelected ? 'is-selected' : ''}`;
       el.style.setProperty('--agent-color', agent.color || '#38bdf8');
+      const shortRole = (agent.role || '').split('·')[0].trim().slice(0, 22);
       el.innerHTML = `
         <div class="r3d-pill" data-select-3d="${agent.id}">
           <span>${agent.prop} ${agent.name.split(' ')[0]}</span>
           <span class="r3d-lv">Lv.${agent.level || 1}</span>
         </div>
+        <div class="r3d-role">${shortRole}</div>
         <div class="r3d-btns">
           <button data-chat-agent="${agent.id}" title="چت مستقیم">💬</button>
           ${(agent.isLiveReporter || agent.id === 'live_reporter')

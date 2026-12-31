@@ -1292,6 +1292,18 @@ body {
   font-size: 9.5px;
 }
 
+.r3d-role {
+  background: rgba(15, 23, 42, 0.78);
+  color: #cbd5e1;
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .r3d-btns {
   display: flex;
   gap: 4px;

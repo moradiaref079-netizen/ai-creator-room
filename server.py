@@ -512,10 +512,11 @@ def grant_xp_locked(agent, amount, reason=None):
 def build_fresh_state():
     agents = []
     for p in AGENT_PROFILES:
+        is_dep = p["id"] == "deputy"
         agents.append({
             **p,
-            "status": "working",
-            "pendingRequest": None,
+            "status": "requesting" if is_dep else "working",
+            "pendingRequest": "🎬 انتخاب موضوع ریلز فردا: ۳ گزینه آماده است؛ یکی را انتخاب کنید تا تیم فوراً بسازد." if is_dep else None,
             "pendingHire": None,
             "approvedCount": 0,
             "autoApprovedByDeputy": 0,
