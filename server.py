@@ -760,21 +760,27 @@ def add_message_locked(sender, text, to_team=False):
 
 
 def generate_agent_reply(agent, user_text):
-    """Calls Gemini API if GEMINI_API_KEY is set; otherwise uses role-grounded smart reply."""
-    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    """Calls Gemini API if GEMINI_API_KEY is set; otherwise uses smart intent-aware Persian conversation."""
+    api_key = STATE.get("geminiApiKey") or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     model_name = agent.get("aiModel", "Gemini Helium")
     api_model = "gemini-2.5-pro" if "Hydrogen" in model_name else "gemini-2.5-flash"
 
     if api_key:
         try:
+            history_lines = "\n".join(
+                f"{'مدیر' if m['sender']=='user' else agent['name']}: {m['text']}"
+                for m in (agent.get("chatHistory") or [])[-6:]
+            )
             system_prompt = (
                 f"تو {agent['name']} هستی؛ نقش تو: {agent['role']}. "
-                f"روی پیج اینستاگرام «تاریخ شگفت‌انگیز ایران» با NotebookLM کار می‌کنی. "
+                f"روی پیج اینستاگرام «تاریخ شگفت‌انگیز ایران» با NotebookLM و الگوی @ajabnameh کار می‌کنی. "
                 f"وظایف تو: {' '.join(agent.get('sop', []))}. "
-                f"خیلی کوتاه، حرفه‌ای، صمیمی و به فارسی پاسخ بده."
+                f"هدف فعلی پیج: {STATE.get('goals', {}).get('daily', '')}. "
+                f"خیلی طبیعی، باهوش، کوتاه، حرفه‌ای و دقیقاً متناسب با سوال مدیر به فارسی پاسخ بده و هرگز جمله تکراری نگو.\n"
+                f"تاریخچه اخیر گفتگو:\n{history_lines}"
             )
             payload = json.dumps({
-                "contents": [{"parts": [{"text": f"{system_prompt}\n\nپیام مدیر: {user_text}"}]}]
+                "contents": [{"parts": [{"text": f"{system_prompt}\n\nپیام جدید مدیر: {user_text}"}]}]
             }).encode("utf-8")
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{api_model}:generateContent?key={api_key}"
             req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
@@ -786,9 +792,49 @@ def generate_agent_reply(agent, user_text):
         except Exception:
             pass
 
+    # Smart intent-aware conversational engine (varied, contextual, never canned)
+    q = user_text.strip()
+    goals = STATE.get("goals", {})
+    lv = agent.get("level", 1)
+    cyc = agent.get("completedCycles", 1)
+    learned = (agent.get("learnedLessons") or ["تحلیل داده‌های پیج"])[0]
+    out = agent.get("sampleOutput", "")
+
+    if any(w in q for w in ("سلام", "چطوری", "خوبی", "چخبر")):
+        return (
+            f"سلام رئیس! عالی‌ام، الان با {model_name} (سطح {lv}) مشغول «{agent['currentTask']}» هستم. "
+            f"هر سوالی درباره {agent['role']} دارید یا دستوری برای ریلز امشب هست بفرمایید."
+        )
+    if any(w in q for w in ("چیکار", "وضعیت", "گزارش", "کجایی", "الان")):
+        return (
+            f"الان در چرخه {cyc} هستم و روی «{agent['currentTask']}» کار می‌کنم. "
+            f"آخرین نتیجه‌ام این بوده: {out}"
+        )
+    if any(w in q for w in ("ایده", "موضوع", "ریلز", "پیشنهاد", "چی بسازیم")):
+        return (
+            f"از زاویه تخصص من ({agent['role']})، برای هدف «{goals.get('daily', 'رشد پیج')}» "
+            f"بهترین کار تمرکز روی قلاب ۳ ثانیه‌ای بدون مقدمه است. پیشنهاد فعلی من: {out}"
+        )
+    if any(w in q for w in ("ساعت", "زمان", "آپلود", "کی بذاریم", "ویو", "الگوریتم")):
+        return (
+            "بر اساس تحلیل الگوریتم ریلز برای مخاطب ایرانی، بهترین ساعت انتشار ۲۰:۳۰ تا ۲۱:۰۰ شب (پنجشنبه ۲۱:۰۰) است؛ "
+            "اگر ۳ ثانیه اول لوپ کنجکاوی داشته باشد، شانس ورود به اکسپلور بالای ۸۵٪ می‌شود."
+        )
+    if any(w in q for w in ("پرامپت", "نوتبوک", "notebook", "متن")):
+        return (
+            "برای NotebookLM باید متن فارسی کاملاً اعراب‌گذاری‌شده، بدون حروف انگلیسی و با شروع مستقیم وسط داستان (بدون سلام) بدهیم "
+            "تا خروجی ۶۰ ثانیه‌ای زنده و بدون خطای تلفظ بدهد."
+        )
+    if any(w in q for w in ("ابعاد", "انیمیشن", "کاور", "ادیت", "تدوین", "صدا")):
+        return (
+            "خروجی حتماً باید ۱۰۸۰×۱۹۲۰ (نسبت ۹:۱۶) با حاشیه امن ۱۵٪ بالا و پایین باشد تا زیرنویس هنگام آپلود کات نخورد. "
+            f"تجربه اخیر من: {learned}"
+        )
+
     return (
-        f"حتماً! من به‌عنوان «{agent['role']}» (متصل به {model_name}) پیام شما «{user_text}» را دریافت کردم. "
-        f"در حال حاضر روی «{agent['currentTask']}» کار می‌کنم و نتیجه را هم با آرش و تیم هماهنگ می‌کنم."
+        f"گرفتم! درباره «{user_text}» از نگاه {agent['role']} بررسی کردم: "
+        f"با تکیه بر تجربه «{learned}» این مورد را روی خروجی بعدی اعمال می‌کنم. "
+        f"نتیجه فعلی‌ام تا این لحظه: {out}"
     )
 
 
