@@ -707,13 +707,43 @@ def load_or_init_state():
                         "text": "صندوق پیام‌های تیم فعال شد! تمام گفتگوها، ایده‌ها و خروجی‌های تیم از این پس همین‌جا برایتان ارسال می‌شود."
                     }
                 ])
-                data["schemaVersion"] = 8
-                # Clear the two old pre-populated reels as requested by user
-                if data.get("reelOutputs"):
-                    old_ids = {o.get("id") for o in data.get("reelOutputs", [])}
-                    if "tirgan_9pm" in old_ids or "bozorgmehr_next" in old_ids:
-                        data["reelOutputs"] = []
-                data["pageNiche"] = "پیج فعلی: تاریخ شگفت‌انگیز ایران (NotebookLM + @ajabnameh)"
+                data["schemaVersion"] = 9
+                # Put Arash (CEO) in requesting state with tomorrow's 3 Reel choices in the UI!
+                data["reelPipeline"] = {
+                    "stage": "awaiting_user_choice",
+                    "selectedIdea": None,
+                    "handoffHistory": [
+                        "👑 آرش (مدیرعامل): ۳ موضوع وایرال فردا از رادار، اسپارک و کوانت جمع‌بندی شد؛ یکی را انتخاب کنید."
+                    ],
+                    "ideaOptions": [
+                        {
+                            "id": "idea_shushtar",
+                            "title": "راز سازه‌های آبی شوشتر (توربین دو هزار ساله)",
+                            "hook": "فکر کن دو هزار سال پیش بدون برق، یه شهر رو با آب خنک می‌کردن و برق‌آبی می‌ساختن!",
+                            "viralScore": "۹۴٪ احتمال وایرال (Share بالا)",
+                            "bestHour": "۲۰:۳۰ فردا"
+                        },
+                        {
+                            "id": "idea_ibnsina",
+                            "title": "حقه روانی ابن‌سینا برای درمان بیماریِ بدون دارو",
+                            "hook": "یه شاهزاده فقط با یه جمله ابن‌سینا حالش خوب شد؛ ماجرا چی بود؟",
+                            "viralScore": "۹۱٪ احتمال وایرال (Retention بالا)",
+                            "bestHour": "۲۱:۰۰ فردا"
+                        },
+                        {
+                            "id": "idea_qanat",
+                            "title": "مهندسی غیرممکن قنات (چطور وسط کویر رودخانه ساختند؟)",
+                            "hook": "چطور ۵۰ کیلومتر زیرِ زمین رو بدون جی‌پی‌اس طوری کَندَن که یک میلی‌متر هم خطا نداشت؟",
+                            "viralScore": "۸۹٪ احتمال وایرال (Save بالا)",
+                            "bestHour": "۲۰:۳۰ پس‌فردا"
+                        }
+                    ]
+                }
+                for a in data["agents"]:
+                    if a.get("isDeputy") or a["id"] == "deputy":
+                        a["status"] = "requesting"
+                        a["pendingRequest"] = "🎬 انتخاب موضوع ریلز فردا: ۳ گزینه آماده است؛ یکی را از کارت زیر انتخاب کنید تا تیم فوراً بسازد."
+                return data
                 data["launchBlueprint"] = {
                     "chosenNiche": "پیج فعال شما: تاریخ شگفت‌انگیز ایران (ساخته‌شده با پروفایل و برند گاید آماده)",
                     "whyViral": "تمام فعالیت‌ها، ریلزها، پرامپت‌ها و آمارگیری مستقیماً روی همین پیج فعلی اجرا می‌شود و نیازی به ساخت پیج جدید نیست.",
@@ -839,9 +869,9 @@ def generate_agent_reply(agent, user_text):
 
 
 def autonomous_worker_loop():
-    """Runs 24/7 in background: Deputy handles routine requests, only important ones go to Manager."""
+    """Runs 24/7 in background at 2x speed: Deputy handles routine requests, only important ones go to Manager."""
     while True:
-        time.sleep(7)
+        time.sleep(3)
         with STATE_LOCK:
             if not STATE.get("autoSimulate", True):
                 continue
@@ -851,14 +881,15 @@ def autonomous_worker_loop():
             all_workers = [a for a in STATE["agents"] if not a.get("isDeputy")]
 
             if all_workers:
-                agent = random.choice(all_workers)
-                agent["completedCycles"] = agent.get("completedCycles", 0) + 1
-                agent["currentTask"] = random.choice(agent["autonomous_tasks"])
-                agent["sampleOutput"] = random.choice(agent["outputs"])
-                agent["lastUpdated"] = now_str()
-                grant_xp_locked(agent, 15)
+                for agent in random.sample(all_workers, min(2, len(all_workers))):
+                    agent["completedCycles"] = agent.get("completedCycles", 0) + 1
+                    agent["currentTask"] = random.choice(agent["autonomous_tasks"])
+                    agent["sampleOutput"] = random.choice(agent["outputs"])
+                    agent["lastUpdated"] = now_str()
+                    grant_xp_locked(agent, 15)
 
                 # Post inter-agent / manager communication to the Team Inbox
+                agent = all_workers[0]
                 peer = random.choice([a for a in STATE["agents"] if a["id"] != agent["id"]])
                 if random.random() < 0.55:
                     add_message_locked(
@@ -1109,15 +1140,32 @@ class StudioHandler(BaseHTTPRequestHandler):
                 if chosen:
                     pipe["selectedIdea"] = chosen
                     pipe["stage"] = "handoff_complete"
+                    STATE.setdefault("goals", {})["daily"] = f"هدف ریلز فردا: {chosen['title']}"
+                    for a in STATE["agents"]:
+                        if a.get("isDeputy") or a["id"] == "deputy":
+                            a["status"] = "working"
+                            a["pendingRequest"] = None
+                            a["sampleOutput"] = f"موضوع «{chosen['title']}» توسط شما انتخاب شد و به کل تیم ابلاغ گردید."
                     pipe["handoffHistory"] = [
-                        f"۱. ✅ شما ایده «{chosen['title']}» را انتخاب کردید.",
+                        f"۱. ✅ شما ایده «{chosen['title']}» را به آرش تایید دادید.",
                         f"۲. ✍️ پرامپت‌نویس: پرامپت NotebookLM با قلاب «{chosen['hook']}» ساخته شد.",
                         "۳. 👁️ ناظر (Vision QC): ابعاد ۱۰۸۰×۱۹۲۰، حاشیه امن زیرنویس و لحن روانشناسی تایید شد.",
                         "۴. 🔎 سئو: کلمات کلیدی و هشتگ‌های تاریخ ایران اضافه شد.",
                         f"۵. 📊 کوانت (آمار و احتمال): ساعت طلایی {chosen['bestHour']} با {chosen['viralScore']} ثبت گردید."
                     ]
+                    outs = STATE.setdefault("reelOutputs", [])
+                    outs.insert(0, {
+                        "id": f"out_{chosen['id']}_{int(time.time())}",
+                        "title": chosen["title"],
+                        "slot": chosen["bestHour"],
+                        "status": "پرامپت و سناریو آماده ساخت در NotebookLM ✓",
+                        "fileName": "",
+                        "specs": "1080×1920 (9:16) · ۶۰ ثانیه · تایید ناظر و سئو",
+                        "summary": f"قلاب ۳ ثانیه‌ای: {chosen['hook']}",
+                        "caption": f"{chosen['hook']}\n\nنظر شما درباره این شاهکار تاریخ ایران چیه؟ 👇\n\n#تاریخ_ایران #ایران_باستان #عجایب_تاریخ #نوتبوک_ال_ام"
+                    })
                     add_log_locked(
-                        f"🚀 زنجیره خودکار کامل شد: ایده «{chosen['title']}» از پرامپت‌نویس تا ناظر، سئو و کوانت آماده تولید است!",
+                        f"🚀 آرش انتخاب شما («{chosen['title']}») را گرفت و زنجیره پرامپت، ناظر، سئو و کوانت اجرا شد!",
                         "allow"
                     )
                     save_state(STATE)

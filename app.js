@@ -525,7 +525,7 @@ function renderOutputs() {
       <strong style="font-size:13px; color:#f8fafc;">🎬 ${item.title}</strong>
       <div style="font-size:11px; color:#94a3b8;">${item.specs}</div>
       <div style="font-size:11.5px; color:#cbd5e1;">${item.summary}</div>
-      ${isLocal ? `<video class="output-video-preview" controls preload="metadata" src="/media/${item.fileName}"></video>` : ''}
+      ${(isLocal && item.fileName) ? `<video class="output-video-preview" controls preload="metadata" src="/media/${item.fileName}"></video>` : ''}
       <div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <strong style="font-size:11.5px;">📝 کپشن آماده و هشتگ‌ها:</strong>
