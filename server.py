@@ -36,6 +36,9 @@ MENTOR_UPGRADES = {
     "mohammad": [
         "تکنیک فرماندهی: تبدیل فوری دستور مدیر به تسک‌های تخصصی مجزا برای تک‌تک اعضای تیم و نصب آن روی تابلوی هدف فردا."
     ],
+    "hesam": [
+        "اجرای فوری و بدون صف: هر دستور مالک را بدون ثبت در تابلوی اهداف، همان لحظه اجرا و خروجی را تحویل می‌دهد."
+    ],
     "competitor": [
         "تکنیک جدید: تحلیل «Retention Curve» پیج‌های تاریخ ایران در ۳ ثانیه اول به جای صرفاً شمارش لایک.",
         "آپدیت مقاله: پیج‌های تاریخ با روایت معمایی («رازی که در کتاب تاریخ نگفتند») ۲.۸ برابر بیشتر Share می‌گیرند."
@@ -68,6 +71,31 @@ MENTOR_UPGRADES = {
 }
 
 AGENT_PROFILES = [
+    {
+        "id": "hesam",
+        "name": "حسام (اجرای فوری)",
+        "role": "مجری فوری دستورات لحظه‌ای (بدون ثبت در تابلوی اهداف)",
+        "aiModel": "Gemini Hydrogen",
+        "isInstantExecutor": True,
+        "color": "#ef4444",
+        "hair": "#1e293b",
+        "shirt": "#dc2626",
+        "skin": "#f5cba7",
+        "prop": "⚡",
+        "glasses": False,
+        "sop": [
+            "۱. دریافت دستور فوری از مالک در هر لحظه.",
+            "۲. اجرای آنی بدون قرار دادن در تابلوی اهداف و بدون معطلی.",
+            "۳. تحویل فوری خروجی در همین گفتگو و صندوق پیام اتاق مدیریت."
+        ],
+        "autonomous_tasks": [
+            "آماده‌باش برای اجرای فوری دستورات لحظه‌ای مالک"
+        ],
+        "outputs": [
+            "آماده اجرای فوری هستم! هر دستوری بدهید همان لحظه انجام می‌دهم و خروجی را همین‌جا تحویل می‌دهم."
+        ],
+        "requests": []
+    },
     {
         "id": "mohammad",
         "name": "محمد (فرمانده و رابط شما)",
@@ -502,28 +530,7 @@ def build_fresh_state():
                 "text": "سلام رئیس! تمام تیم در حال بررسی پیج و گفتگو با هم هستند. کارهای عادی را من خودکار Allow می‌کنم؛ ۳ موضوع پربازدید برای ریلز فردا را در صف تایید گذاشتم تا هر کدام را می‌پسندید انتخاب کنید. همین‌جا هم می‌توانید مستقیم به ما پیام بدهید."
             }
         ],
-        "reelOutputs": [
-            {
-                "id": "tirgan_9pm",
-                "title": "جشن تیرگان — جشن باستانی آب و آرش کمانگیر",
-                "slot": "امشب ساعت ۲۱:۰۰ (۹ شب)",
-                "status": "آماده و زمان‌بندی‌شده در Meta Business Suite ✓",
-                "fileName": "2026-12-30_tirgan_festival.mp4",
-                "specs": "1080×1920 (9:16) · ۶۰ ثانیه · تایید ناظر (Vision QC)",
-                "summary": "روایت پرانرژی سه رسم آب‌پاشان، نوار هفت‌رنگ تیری‌باد و فال کوزه به همراه داستان آرش کمانگیر.",
-                "caption": "می‌دونستید ایرانی‌های باستان وسط چله‌ی تابستون یه جشن آب‌بازی حماسی و پر از شادی به اسم «تیرگان» داشتن؟ 💦🏹\n\nسیزدهم تیرماه، نیاکان ما هم برای دعوت از باران و هم به یاد فداکاری آرش کمانگیر دور هم جمع می‌شدن و سه رسم فوق‌العاده داشتن:\n💧 آب‌پاشان: برای شادی و برکت روی هم آب می‌پاشیدن!\n🎀 نوار هفت‌رنگ تیری‌باد: به دست و درختا می‌بستن تا آرزوهاشون برآورده بشه!\n🏺 فال کوزه: با کوزه‌ی سبزِ پر از آب و شعر، فال می‌گرفتن!\n\n👇 از بین این سه تا رسم قشنگ، کدومش رو بیشتر دوست دارید همین الان هم زنده بشه؟ برامون بنویسید!\n\n#جشن_تیرگان #تاریخ_ایران #آرش_کمانگیر #جشنهای_ایران_باستان #فرهنگ_ایران"
-            },
-            {
-                "id": "bozorgmehr_next",
-                "title": "کیش و مات هند — شاهکار بزرگمهر و اختراع تخته‌نرد",
-                "slot": "صف انتشار بعدی (ساعت ۲۱:۰۰)",
-                "status": "ویدیو و کپشن آماده در پوشه Ready ✓",
-                "fileName": "2026-12-30_bozorgmehr_takhteh_nard.mp4",
-                "specs": "1080×1920 (9:16) · ۶۰ ثانیه · تایید ناظر (Vision QC)",
-                "summary": "چالش شطرنج پادشاه هند و نبوغ بزرگمهر ساسانی در اختراع تخته‌نرد به‌عنوان یک تقویم کیهانی.",
-                "caption": "وقتی پادشاه هند شطرنج رو فرستاد تا هوش ایرانی‌ها رو به چالش بکشه، وزیر نابغه ساسانی، بزرگمهر، نه‌تنها راز شطرنج رو کشف کرد، بلکه بازی «وین‌اردشیر» (تخته‌نرد) رو اختراع کرد و کل دربار هند رو مات کرد! ♟️🎲\n\n✨ ۲۴ خانه = ۲۴ ساعت شبانه‌روز\n✨ ۱۲ خانه هر طرف = ۱۲ ماه سال\n✨ ۳۰ مهره = ۳۰ شبانه‌روز ماه\n\n👇 به نظرتون توی زندگی واقعی، سهم «تاس و شانس» بیشتره یا «تدبیر و تلاش»؟\n\n#تاریخ_ایران #تخته‌نرد #بزرگمهر #نبوغ_ایرانی #ایران_باستان"
-            }
-        ],
+        "reelOutputs": [],
         "reelPipeline": {
             "stage": "awaiting_user_choice",
             "selectedIdea": None,
@@ -616,6 +623,25 @@ def load_or_init_state():
                         "sampleOutput": moh_profile["outputs"][0],
                         "lastUpdated": now_str()
                     })
+                if "hesam" not in existing_ids:
+                    hesam_profile = next(p for p in AGENT_PROFILES if p["id"] == "hesam")
+                    data["agents"].insert(0, {
+                        **hesam_profile,
+                        "status": "working",
+                        "pendingRequest": None,
+                        "pendingHire": None,
+                        "approvedCount": 0,
+                        "autoApprovedByDeputy": 0,
+                        "completedCycles": 1,
+                        "level": 1,
+                        "xp": 35,
+                        "xpToNext": 100,
+                        "rank": get_rank(1),
+                        "learnedLessons": ["اجرای فوری دستورات مالک بدون ثبت در تابلوی اهداف."],
+                        "currentTask": hesam_profile["autonomous_tasks"][0],
+                        "sampleOutput": hesam_profile["outputs"][0],
+                        "lastUpdated": now_str()
+                    })
                 for a in data["agents"]:
                     a.setdefault("aiModel", profile_models.get(a["id"], "Gemini Helium"))
                     a.setdefault("chatHistory", [
@@ -635,31 +661,12 @@ def load_or_init_state():
                         "text": "صندوق پیام‌های تیم فعال شد! تمام گفتگوها، ایده‌ها و خروجی‌های تیم از این پس همین‌جا برایتان ارسال می‌شود."
                     }
                 ])
-                data["schemaVersion"] = 7
-                data.setdefault("reelOutputs", build_fresh_state()["reelOutputs"]) if False else None
-                if "reelOutputs" not in data:
-                    data["reelOutputs"] = [
-                        {
-                            "id": "tirgan_9pm",
-                            "title": "جشن تیرگان — جشن باستانی آب و آرش کمانگیر",
-                            "slot": "امشب ساعت ۲۱:۰۰ (۹ شب)",
-                            "status": "آماده و زمان‌بندی‌شده در Meta Business Suite ✓",
-                            "fileName": "2026-12-30_tirgan_festival.mp4",
-                            "specs": "1080×1920 (9:16) · ۶۰ ثانیه · تایید ناظر (Vision QC)",
-                            "summary": "روایت پرانرژی سه رسم آب‌پاشان، نوار هفت‌رنگ تیری‌باد و فال کوزه به همراه داستان آرش کمانگیر.",
-                            "caption": "می‌دونستید ایرانی‌های باستان وسط چله‌ی تابستون یه جشن آب‌بازی حماسی و پر از شادی به اسم «تیرگان» داشتن؟ 💦🏹\n\nسیزدهم تیرماه، نیاکان ما هم برای دعوت از باران و هم به یاد فداکاری آرش کمانگیر دور هم جمع می‌شدن و سه رسم فوق‌العاده داشتن:\n💧 آب‌پاشان: برای شادی و برکت روی هم آب می‌پاشیدن!\n🎀 نوار هفت‌رنگ تیری‌باد: به دست و درختا می‌بستن تا آرزوهاشون برآورده بشه!\n🏺 فال کوزه: با کوزه‌ی سبزِ پر از آب و شعر، فال می‌گرفتن!\n\n👇 از بین این سه تا رسم قشنگ، کدومش رو بیشتر دوست دارید همین الان هم زنده بشه؟ برامون بنویسید!\n\n#جشن_تیرگان #تاریخ_ایران #آرش_کمانگیر #جشنهای_ایران_باستان #فرهنگ_ایران"
-                        },
-                        {
-                            "id": "bozorgmehr_next",
-                            "title": "کیش و مات هند — شاهکار بزرگمهر و اختراع تخته‌نرد",
-                            "slot": "صف انتشار بعدی (ساعت ۲۱:۰۰)",
-                            "status": "ویدیو و کپشن آماده در پوشه Ready ✓",
-                            "fileName": "2026-12-30_bozorgmehr_takhteh_nard.mp4",
-                            "specs": "1080×1920 (9:16) · ۶۰ ثانیه · تایید ناظر (Vision QC)",
-                            "summary": "چالش شطرنج پادشاه هند و نبوغ بزرگمهر ساسانی در اختراع تخته‌نرد به‌عنوان یک تقویم کیهانی.",
-                            "caption": "وقتی پادشاه هند شطرنج رو فرستاد تا هوش ایرانی‌ها رو به چالش بکشه، وزیر نابغه ساسانی، بزرگمهر، نه‌تنها راز شطرنج رو کشف کرد، بلکه بازی «وین‌اردشیر» (تخته‌نرد) رو اختراع کرد و کل دربار هند رو مات کرد! ♟️🎲\n\n✨ ۲۴ خانه = ۲۴ ساعت شبانه‌روز\n✨ ۱۲ خانه هر طرف = ۱۲ ماه سال\n✨ ۳۰ مهره = ۳۰ شبانه‌روز ماه\n\n👇 به نظرتون توی زندگی واقعی، سهم «تاس و شانس» بیشتره یا «تدبیر و تلاش»؟\n\n#تاریخ_ایران #تخته‌نرد #بزرگمهر #نبوغ_ایرانی #ایران_باستان"
-                        }
-                    ]
+                data["schemaVersion"] = 8
+                # Clear the two old pre-populated reels as requested by user
+                if data.get("reelOutputs"):
+                    old_ids = {o.get("id") for o in data.get("reelOutputs", [])}
+                    if "tirgan_9pm" in old_ids or "bozorgmehr_next" in old_ids:
+                        data["reelOutputs"] = []
                 data["pageNiche"] = "پیج فعلی: تاریخ شگفت‌انگیز ایران (NotebookLM + @ajabnameh)"
                 data["launchBlueprint"] = {
                     "chosenNiche": "پیج فعال شما: تاریخ شگفت‌انگیز ایران (ساخته‌شده با پروفایل و برند گاید آماده)",
@@ -1041,7 +1048,17 @@ class StudioHandler(BaseHTTPRequestHandler):
                     hist = agent.setdefault("chatHistory", [])
                     hist.append({"sender": "user", "time": now_str(), "text": msg_text})
 
-                    if agent.get("isCommander") or agent["id"] == "mohammad":
+                    if agent.get("isInstantExecutor") or agent["id"] == "hesam":
+                        # Hesam executes immediately and delivers output straight to management room WITHOUT touching Wall Goal Board!
+                        instant_reply = generate_agent_reply(agent, msg_text)
+                        reply = (
+                            f"⚡ انجام شد (بدون ثبت در تابلوی اهداف):\n"
+                            f"{instant_reply}"
+                        )
+                        agent["currentTask"] = f"اجرای فوری کامل شد: «{msg_text}»"
+                        agent["sampleOutput"] = reply
+                        add_log_locked(f"⚡ حسام دستور فوری «{msg_text}» را همان لحظه انجام داد و خروجی را تحویل داد.", "allow")
+                    elif agent.get("isCommander") or agent["id"] == "mohammad":
                         # Mohammad updates the Wall Goal & assigns specialized tasks to the entire team!
                         STATE.setdefault("goals", {})["daily"] = f"هدف ریلز فردا: {msg_text}"
                         role_orders = {
