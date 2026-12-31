@@ -502,10 +502,11 @@ def grant_xp_locked(agent, amount, reason=None):
 def build_fresh_state():
     agents = []
     for p in AGENT_PROFILES:
+        is_qc = p["id"] == "qc_anim"
         agents.append({
             **p,
-            "status": "working",
-            "pendingRequest": None,
+            "status": "requesting" if is_qc else "working",
+            "pendingRequest": "🎬 تایید تدوین ۹:۱۶ (بدون برش چپ و راست): اجازه تبدیل ویدیوی «راز سازه‌های آبی شوشتر» با حالت blur-bg و حذف واترمارک؟" if is_qc else None,
             "pendingHire": None,
             "approvedCount": 0,
             "autoApprovedByDeputy": 0,
@@ -718,13 +719,16 @@ def load_or_init_state():
                         "text": "صندوق پیام‌های تیم فعال شد! تمام گفتگوها، ایده‌ها و خروجی‌های تیم از این پس همین‌جا برایتان ارسال می‌شود."
                     }
                 ])
-                data["schemaVersion"] = 12
-                # Sync exact step-by-step currentTask to every agent
+                data["schemaVersion"] = 13
+                # Sync exact step-by-step currentTask and put Vision QC in requesting state inside 3D Room
                 profile_map = {p["id"]: p for p in AGENT_PROFILES}
                 for a in data["agents"]:
                     if a["id"] in profile_map:
                         a["autonomous_tasks"] = profile_map[a["id"]]["autonomous_tasks"]
                         a["currentTask"] = a["autonomous_tasks"][0]
+                    if a["id"] == "qc_anim":
+                        a["status"] = "requesting"
+                        a["pendingRequest"] = "🎬 تایید تدوین ۹:۱۶ (بدون برش چپ و راست): اجازه تبدیل ویدیوی «راز سازه‌های آبی شوشتر» با حالت blur-bg و حذف واترمارک؟"
                 # Ensure Arash never loops and deduplicate reelOutputs by title
                 if data.get("reelPipeline", {}).get("stage") == "awaiting_user_choice":
                     data["reelPipeline"]["stage"] = "handoff_complete"
@@ -876,9 +880,9 @@ def generate_agent_reply(agent, user_text):
 
 
 def autonomous_worker_loop():
-    """Runs 24/7 in background at 4x turbo speed: Deputy handles routine requests, only important ones go to Manager."""
+    """Runs 24/7 in background at max turbo speed: Deputy handles routine requests, only important ones go to Manager."""
     while True:
-        time.sleep(1.5)
+        time.sleep(0.9)
         with STATE_LOCK:
             if not STATE.get("autoSimulate", True):
                 continue
@@ -888,7 +892,7 @@ def autonomous_worker_loop():
             all_workers = [a for a in STATE["agents"] if not a.get("isDeputy")]
 
             if all_workers:
-                for agent in random.sample(all_workers, min(3, len(all_workers))):
+                for agent in random.sample(all_workers, min(4, len(all_workers))):
                     agent["completedCycles"] = agent.get("completedCycles", 0) + 1
                     agent["currentTask"] = random.choice(agent["autonomous_tasks"])
                     agent["sampleOutput"] = random.choice(agent["outputs"])
