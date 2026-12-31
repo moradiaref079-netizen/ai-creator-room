@@ -39,6 +39,9 @@ MENTOR_UPGRADES = {
     "hesam": [
         "اجرای فوری و بدون صف: هر دستور مالک را بدون ثبت در تابلوی اهداف، همان لحظه اجرا و خروجی را تحویل می‌دهد."
     ],
+    "live_reporter": [
+        "پایش زنده کل اتاق و ارائه گزارش دقیق لحظه‌ای از اینکه هر عضو دقیقاً مشغول چه کاری است."
+    ],
     "competitor": [
         "تکنیک جدید: تحلیل «Retention Curve» پیج‌های تاریخ ایران در ۳ ثانیه اول به جای صرفاً شمارش لایک.",
         "آپدیت مقاله: پیج‌های تاریخ با روایت معمایی («رازی که در کتاب تاریخ نگفتند») ۲.۸ برابر بیشتر Share می‌گیرند."
@@ -71,6 +74,30 @@ MENTOR_UPGRADES = {
 }
 
 AGENT_PROFILES = [
+    {
+        "id": "live_reporter",
+        "name": "راوی (گزارشگر لحظه‌ای)",
+        "role": "گزارش زنده وضعیت تک‌تک اعضای اتاق در هر لحظه",
+        "aiModel": "Gemini Helium",
+        "isLiveReporter": True,
+        "color": "#06b6d4",
+        "hair": "#0f172a",
+        "shirt": "#0e7490",
+        "skin": "#f5cba7",
+        "prop": "📡",
+        "glasses": True,
+        "sop": [
+            "۱. رصد لحظه‌ای میز و تسک فعلی تمام اعضای اتاق.",
+            "۲. ارائه گزارش فوری و دقیق هر زمان مالک بپرسد «الان افراد چیکار می‌کنند؟»."
+        ],
+        "autonomous_tasks": [
+            "پایش زنده وضعیت و خروجی‌های تمام اعضای اتاق"
+        ],
+        "outputs": [
+            "گزارش زنده آماده است؛ در چت مستقیم از من بپرسید تا بگویم هر نفر الان مشغول چه کاری است."
+        ],
+        "requests": []
+    },
     {
         "id": "hesam",
         "name": "حسام (اجرای فوری)",
@@ -623,6 +650,25 @@ def load_or_init_state():
                         "sampleOutput": moh_profile["outputs"][0],
                         "lastUpdated": now_str()
                     })
+                if "live_reporter" not in existing_ids:
+                    rep_profile = next(p for p in AGENT_PROFILES if p["id"] == "live_reporter")
+                    data["agents"].insert(0, {
+                        **rep_profile,
+                        "status": "working",
+                        "pendingRequest": None,
+                        "pendingHire": None,
+                        "approvedCount": 0,
+                        "autoApprovedByDeputy": 0,
+                        "completedCycles": 1,
+                        "level": 1,
+                        "xp": 35,
+                        "xpToNext": 100,
+                        "rank": get_rank(1),
+                        "learnedLessons": ["گزارش‌گیری زنده از وضعیت لحظه‌ای تمام اعضای اتاق."],
+                        "currentTask": rep_profile["autonomous_tasks"][0],
+                        "sampleOutput": rep_profile["outputs"][0],
+                        "lastUpdated": now_str()
+                    })
                 if "hesam" not in existing_ids:
                     hesam_profile = next(p for p in AGENT_PROFILES if p["id"] == "hesam")
                     data["agents"].insert(0, {
@@ -1048,7 +1094,18 @@ class StudioHandler(BaseHTTPRequestHandler):
                     hist = agent.setdefault("chatHistory", [])
                     hist.append({"sender": "user", "time": now_str(), "text": msg_text})
 
-                    if agent.get("isInstantExecutor") or agent["id"] == "hesam":
+                    if agent.get("isLiveReporter") or agent["id"] == "live_reporter":
+                        lines = []
+                        for a in STATE["agents"]:
+                            if a["id"] == "live_reporter":
+                                continue
+                            st = "✋ منتظر Allow" if a["status"] == "requesting" else "در حال کار"
+                            lines.append(f"• {a['prop']} {a['name']} ({st}): {a['currentTask']}")
+                        reply = "📡 گزارش لحظه‌ای همین الان تیم:\n" + "\n".join(lines)
+                        agent["currentTask"] = "ارائه گزارش زنده وضعیت فعلی کل تیم"
+                        agent["sampleOutput"] = reply
+                        add_log_locked("📡 راوی گزارش زنده وضعیت کل تیم را ارائه داد.", "info")
+                    elif agent.get("isInstantExecutor") or agent["id"] == "hesam":
                         # Hesam executes immediately and delivers output straight to management room WITHOUT touching Wall Goal Board!
                         instant_reply = generate_agent_reply(agent, msg_text)
                         reply = (
