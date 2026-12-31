@@ -5,7 +5,8 @@ const state = {
   autoSimulate: true,
   lastMentorVisit: 'هنوز انجام نشده',
   logs: [],
-  recentlyApprovedIds: new Set()
+  recentlyApprovedIds: new Set(),
+  lastRenderKey: ''
 };
 
 const desksGrid = document.getElementById('desksGrid');
@@ -59,7 +60,35 @@ async function apiPost(path, body = {}) {
   return res.json();
 }
 
-function applyServerState(data) {
+function speakText(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const clean = (text || '').replace(/[^\u0600-\u06FFa-zA-Z0-9\s.,:!?؟،؛\n]/g, ' ');
+  const utter = new SpeechSynthesisUtterance(clean);
+  utter.lang = 'fa-IR';
+  utter.rate = 1.02;
+  const voices = window.speechSynthesis.getVoices();
+  const faVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('fa'));
+  if (faVoice) utter.voice = faVoice;
+  window.speechSynthesis.speak(utter);
+}
+
+function applyServerState(data, forceRender = false) {
+  const newKey = JSON.stringify({
+    agents: data.agents,
+    goals: data.goals,
+    reelOutputs: data.reelOutputs,
+    reelPipeline: data.reelPipeline,
+    teamMessages: data.teamMessages,
+    launchBlueprint: data.launchBlueprint,
+    autoSimulate: data.autoSimulate,
+    deputyAutoCount: data.deputyAutoCount
+  });
+  if (!forceRender && newKey === state.lastRenderKey) {
+    return;
+  }
+  state.lastRenderKey = newKey;
+
   state.agents = data.agents || [];
   state.autoSimulate = Boolean(data.autoSimulate);
   state.lastMentorVisit = data.lastMentorVisit || 'هنوز انجام نشده';
@@ -84,7 +113,17 @@ function applyServerState(data) {
     ? '⚡ کار خودکار: روشن'
     : '⚡ کار خودکار: خاموش';
 
+  const winY = window.scrollY;
+  const chatBox = document.getElementById('agentChatBox');
+  const chatScroll = chatBox ? chatBox.scrollTop : null;
+  const teamFeedScroll = teamChatFeed ? teamChatFeed.scrollTop : null;
+
   renderAll();
+
+  const newChatBox = document.getElementById('agentChatBox');
+  if (newChatBox && chatScroll !== null) newChatBox.scrollTop = chatScroll;
+  if (teamChatFeed && teamFeedScroll !== null) teamChatFeed.scrollTop = teamFeedScroll;
+  if (window.scrollY !== winY) window.scrollTo(0, winY);
 }
 
 function setActiveTab(tab) {
@@ -202,7 +241,12 @@ function renderRoom() {
         <div class="desk-status-sub" style="color: ${isReq ? '#fde68a' : '#94a3b8'};">
           ${statusLabel}
         </div>
-        <button class="desk-chat-btn" data-chat-agent="${agent.id}">💬 چت مستقیم</button>
+        <div class="desk-actions-row">
+          <button class="desk-chat-btn" data-chat-agent="${agent.id}">💬 چت</button>
+          ${(agent.isLiveReporter || agent.id === 'live_reporter')
+            ? `<button class="desk-speaker-btn" data-speak-agent="${agent.id}" title="پخش صوتی گزارش زنده">🔊 بلندگو</button>`
+            : ''}
+        </div>
 
         ${isReq ? `
           <div class="desk-quick-allow">
@@ -321,10 +365,14 @@ function renderInspector() {
     </div>
 
     <div class="detail-box">
-      <strong>💬 گفتگوی مستقیم با ${agent.name}:</strong>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="margin:0;">💬 گفتگوی مستقیم با ${agent.name}:</strong>
+        <button class="desk-speaker-btn" id="speakLastBtn" title="خواندن آخرین پاسخ با صدا">🔊 بلندگو</button>
+      </div>
       <div class="agent-chat-box" id="agentChatBox">${chatHtml}</div>
       <div class="task-input-row" style="margin-top:8px;">
         <input type="text" id="customTaskInput" placeholder="پیام به ${agent.name}..." value="${prevValue.replace(/"/g, '&quot;')}" />
+        <button class="btn btn-secondary" id="voiceInputBtn" title="صحبت با میکروفون">🎤</button>
         <button class="btn btn-primary" id="sendTaskBtn">ارسال</button>
       </div>
     </div>
@@ -356,14 +404,35 @@ function renderInspector() {
     .join('');
 
   const newInput = document.getElementById('customTaskInput');
-  if (hadFocus && newInput) {
-    newInput.focus();
-    newInput.setSelectionRange(prevValue.length, prevValue.length);
-  }
+
+  document.getElementById('speakLastBtn').addEventListener('click', () => {
+    const hist = agent.chatHistory || [];
+    const lastAgentMsg = [...hist].reverse().find(m => m.sender === 'agent');
+    speakText(lastAgentMsg ? lastAgentMsg.text : agent.sampleOutput);
+  });
+
+  document.getElementById('voiceInputBtn').addEventListener('click', () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert('مرورگر شما از تبدیل صدا به متن پشتیبانی نمی‌کند؛ می‌توانید پیام را تایپ کنید.');
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = 'fa-IR';
+    rec.onresult = async (ev) => {
+      const spoken = ev.results[0][0].transcript;
+      const updated = await apiPost('/api/chat-agent', { agentId: agent.id, message: spoken });
+      applyServerState(updated, true);
+      const latest = (updated.agents || []).find(a => a.id === agent.id);
+      const lastReply = latest && [...(latest.chatHistory || [])].reverse().find(m => m.sender === 'agent');
+      if (lastReply) speakText(lastReply.text);
+    };
+    rec.start();
+  });
 
   document.getElementById('agentModelSelect').addEventListener('change', async (e) => {
     const updated = await apiPost('/api/set-model', { agentId: agent.id, aiModel: e.target.value });
-    applyServerState(updated);
+    applyServerState(updated, true);
   });
 
   document.getElementById('sendTaskBtn').addEventListener('click', async () => {
@@ -371,7 +440,7 @@ function renderInspector() {
     if (!val) return;
     newInput.value = '';
     const updated = await apiPost('/api/chat-agent', { agentId: agent.id, message: val });
-    applyServerState(updated);
+    applyServerState(updated, true);
   });
 }
 
@@ -514,6 +583,18 @@ document.addEventListener('click', async (e) => {
     }
     const updated = await apiPost('/api/resolve', { agentId: id, allow: action === 'allow' });
     applyServerState(updated);
+    return;
+  }
+
+  const speakBtn = e.target.closest('button[data-speak-agent]');
+  if (speakBtn) {
+    e.stopPropagation();
+    const id = speakBtn.dataset.speakAgent;
+    const updated = await apiPost('/api/chat-agent', { agentId: id, message: 'گزارش زنده وضعیت الان تیم' });
+    applyServerState(updated, true);
+    const ag = (updated.agents || []).find(a => a.id === id);
+    const lastReply = ag && [...(ag.chatHistory || [])].reverse().find(m => m.sender === 'agent');
+    speakText(lastReply ? lastReply.text : (ag ? ag.sampleOutput : ''));
     return;
   }
 

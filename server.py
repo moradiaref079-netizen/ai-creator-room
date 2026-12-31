@@ -1095,16 +1095,20 @@ class StudioHandler(BaseHTTPRequestHandler):
                     hist.append({"sender": "user", "time": now_str(), "text": msg_text})
 
                     if agent.get("isLiveReporter") or agent["id"] == "live_reporter":
-                        lines = []
-                        for a in STATE["agents"]:
-                            if a["id"] == "live_reporter":
-                                continue
-                            st = "✋ منتظر Allow" if a["status"] == "requesting" else "در حال کار"
-                            lines.append(f"• {a['prop']} {a['name']} ({st}): {a['currentTask']}")
-                        reply = "📡 گزارش لحظه‌ای همین الان تیم:\n" + "\n".join(lines)
-                        agent["currentTask"] = "ارائه گزارش زنده وضعیت فعلی کل تیم"
+                        goal_txt = STATE.get("goals", {}).get("daily", "تولید ریلز تاریخ ایران")
+                        waiting = [a["name"].split(" ")[0] for a in STATE["agents"] if a["status"] == "requesting"]
+                        waiting_str = f"منتظر تایید شما: {', '.join(waiting)}" if waiting else "هیچ مورد منتظر تاییدی نیست"
+                        deputy_cnt = STATE.get("deputyAutoCount", 0)
+                        outs_cnt = len(STATE.get("reelOutputs", []))
+                        reply = (
+                            f"📡 خلاصه وضعیت لحظه‌ای تیم روی هدف «{goal_txt}»:\n"
+                            f"۱) رصد و پرامپت‌نویسی: رادار، پالس، اسپارک و پرامپت‌نویس در حال آماده‌سازی ایده و پرامپت NotebookLM هستند.\n"
+                            f"۲) کنترل کیفیت و سئو: ناظر (ابعاد ۹:۱۶ و روانشناسی)، کوانت (ساعت طلایی) و اکو (کپشن) فعال‌اند.\n"
+                            f"۳) مدیریت و صف خروجی: آرش تا الان {deputy_cnt} کار عادی را خودکار تایید کرده؛ ویدیوی آماده در صف: {outs_cnt} مورد؛ {waiting_str}."
+                        )
+                        agent["currentTask"] = "ارائه گزارش زنده و صوتی از مرحله فعلی کل تیم"
                         agent["sampleOutput"] = reply
-                        add_log_locked("📡 راوی گزارش زنده وضعیت کل تیم را ارائه داد.", "info")
+                        add_log_locked("📡 راوی گزارش خلاصه مرحله فعلی کل تیم را ارائه داد.", "info")
                     elif agent.get("isInstantExecutor") or agent["id"] == "hesam":
                         # Hesam executes immediately and delivers output straight to management room WITHOUT touching Wall Goal Board!
                         instant_reply = generate_agent_reply(agent, msg_text)

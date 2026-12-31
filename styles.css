@@ -1135,6 +1135,34 @@ body {
   background: rgba(56, 189, 248, 0.25);
 }
 
+.desk-actions-row {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.desk-actions-row .desk-chat-btn {
+  margin-top: 0;
+  flex: 1;
+}
+
+.desk-speaker-btn {
+  font-family: inherit;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.desk-speaker-btn:hover {
+  background: rgba(34, 197, 94, 0.3);
+}
+
 .model-pill {
   font-size: 9.5px;
   color: #94a3b8;
