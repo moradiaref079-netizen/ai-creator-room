@@ -631,13 +631,17 @@
       obj.leftArm.rotation.x = Math.sin(t * 9 + phase) * 0.08;
 
       if (isReq) {
-        // Smoothly raise right arm high & wave!
-        const targetRot = -2.35 + Math.sin(t * 5.5) * 0.18;
-        obj.rightArm.rotation.x += (targetRot - obj.rightArm.rotation.x) * 0.15;
+        // Swing right arm outward & high UP (+Z rotation) so it is unmistakably visible above the head!
+        const targetZ = 2.45 + Math.sin(t * 6.0) * 0.2;
+        const targetX = -0.25;
+        obj.rightArm.rotation.z += (targetZ - obj.rightArm.rotation.z) * 0.18;
+        obj.rightArm.rotation.x += (targetX - obj.rightArm.rotation.x) * 0.18;
         obj.lampGlow.material.color.setHex(0xf59e0b);
       } else {
-        const targetRot = Math.cos(t * 9 + phase) * 0.08;
-        obj.rightArm.rotation.x += (targetRot - obj.rightArm.rotation.x) * 0.15;
+        const targetZ = 0;
+        const targetX = Math.cos(t * 9 + phase) * 0.08;
+        obj.rightArm.rotation.z += (targetZ - obj.rightArm.rotation.z) * 0.18;
+        obj.rightArm.rotation.x += (targetX - obj.rightArm.rotation.x) * 0.18;
         obj.lampGlow.material.color.setHex(0xfef08a);
       }
     });
