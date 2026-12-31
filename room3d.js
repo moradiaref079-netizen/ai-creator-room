@@ -305,7 +305,6 @@
     group.add(laptopLid);
 
     // Glowing Accent Logo on Laptop Lid
-    const agentColor = new THREE.Color(agent.color || '#38bdf8');
     const logoDot = new THREE.Mesh(
       new THREE.SphereGeometry(0.035, 12, 12),
       new THREE.MeshBasicMaterial({ color: agentColor })
