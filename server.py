@@ -726,15 +726,22 @@ def autonomous_worker_loop():
                 waiting_count = sum(1 for a in STATE["agents"] if a["status"] == "requesting")
 
                 if agent["status"] == "working" and reqs and random.random() < 0.5:
-                    last_asked = agent.get("lastAskedText")
-                    fresh_reqs = [
+                    granted = set(agent.get("grantedPermissions", []))
+                    ungranted_reqs = [
                         r for r in reqs
-                        if (r["text"] if isinstance(r, dict) else r) != last_asked
-                    ] or reqs
-                    req_obj = random.choice(fresh_reqs)
-                    req_text = req_obj["text"] if isinstance(req_obj, dict) else req_obj
+                        if (r["text"] if isinstance(r, dict) else r) not in granted
+                    ]
+                    if not ungranted_reqs:
+                        continue
+                    req_obj = random.choice(ungranted_reqs)
+                    base_text = req_obj["text"] if isinstance(req_obj, dict) else req_obj
                     is_important = req_obj.get("important", False) if isinstance(req_obj, dict) else False
-                    agent["lastAskedText"] = req_text
+                    detail_ctx = (
+                        f"📌 شرح کامل: {base_text} | "
+                        f"🎯 هدف فعلی: «{STATE.get('goals', {}).get('daily', 'رشد پیج تاریخ ایران')}» | "
+                        f"✅ اقدام پس از تایید: اجرا روی خروجی بعدی پیج و ثبت همیشگی این مجوز."
+                    )
+                    agent["lastAskedKey"] = base_text
 
                     if not is_important:
                         # Deputy Manager (آرش) auto-approves routine requests!
@@ -754,9 +761,9 @@ def autonomous_worker_loop():
                         # Only important decisions go to the Main Manager!
                         agent["status"] = "requesting"
                         agent["pendingHire"] = None
-                        agent["pendingRequest"] = req_text
+                        agent["pendingRequest"] = detail_ctx
                         add_log_locked(
-                            f"⭐ موضوع مهم از {agent['name']} به مدیر اصلی ارجاع شد.",
+                            f"⭐ موضوع مهم جدید از {agent['name']} با شرح کامل به مدیر اصلی ارجاع شد.",
                             "ask"
                         )
 
@@ -862,6 +869,10 @@ class StudioHandler(BaseHTTPRequestHandler):
                     if allow:
                         agent["approvedCount"] = agent.get("approvedCount", 0) + 1
                         grant_xp_locked(agent, 25)
+                        if agent.get("lastAskedKey"):
+                            gp = agent.setdefault("grantedPermissions", [])
+                            if agent["lastAskedKey"] not in gp:
+                                gp.append(agent["lastAskedKey"])
                         if pending_hire:
                             new_agent = {
                                 **pending_hire,
