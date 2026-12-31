@@ -194,6 +194,9 @@ function createFrontAvatarSvg(agent, isApp) {
 }
 
 function renderRoom() {
+  if (typeof window.sync3DRoom === 'function') {
+    window.sync3DRoom(state.agents, state.selectedAgentId);
+  }
   desksGrid.innerHTML = state.agents.map(agent => {
     const isSelected = agent.id === state.selectedAgentId;
     const isReq = agent.status === 'requesting';
@@ -606,6 +609,14 @@ document.addEventListener('click', async (e) => {
     renderAll();
     const input = document.getElementById('customTaskInput');
     if (input) input.focus();
+    return;
+  }
+
+  const select3d = e.target.closest('[data-select-3d]');
+  if (select3d) {
+    state.selectedAgentId = select3d.dataset.select3d;
+    setActiveTab('agent');
+    renderAll();
     return;
   }
 

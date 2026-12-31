@@ -45,9 +45,19 @@
 
     <!-- Main Workspace -->
     <main class="workspace">
-      <!-- Clean Teacher-View Room -->
+      <!-- Clean Teacher-View 3D Room -->
       <section class="room-stage-wrapper">
         <div class="room-stage" id="roomStage">
+          <!-- Real-Time 60fps Three.js 3D Canvas -->
+          <div id="room3dMount" class="room3d-mount" style="display:none;"></div>
+          <div id="room3dOverlay" class="room3d-overlay" style="display:none;"></div>
+          <div class="room3d-hud">
+            <span class="room3d-hint">🖱️ بکشید تا زاویه دوربین سه‌بعدی بچرخد</span>
+            <button class="btn btn-secondary" id="resetCam3dBtn" style="padding:4px 10px; font-size:11px;">🔄 نمای پیش‌فرض</button>
+          </div>
+
+          <!-- 2.5D Fallback (if WebGL is unavailable) -->
+          <div id="room2dFallback">
           <!-- Back Wall + Ceiling Lights -->
           <div class="room-back-wall">
             <div class="wall-wood-slats"></div>
@@ -117,6 +127,7 @@
               </div>
             </div>
           </div>
+          </div>
         </div>
       </section>
 
@@ -185,6 +196,8 @@
     </main>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="room3d.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
