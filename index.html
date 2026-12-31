@@ -122,15 +122,18 @@
 
       <!-- Focused 5-Minute Manager Sidebar -->
       <aside class="inspector-panel">
-        <div class="sidebar-tabs four-tabs">
+        <div class="sidebar-tabs five-tabs">
           <button class="tab-btn active" data-tab="inbox" id="tabInbox">
-            ✋ تاییدیه‌ها <span class="badge" id="queueBadge">0</span>
+            ✋ تایید <span class="badge" id="queueBadge">0</span>
+          </button>
+          <button class="tab-btn" data-tab="outputs" id="tabOutputs">
+            🎬 خروجی‌ها
           </button>
           <button class="tab-btn" data-tab="messages" id="tabMessages">
-            📬 صندوق پیام
+            📬 پیام
           </button>
           <button class="tab-btn" data-tab="launch" id="tabLaunch">
-            🚀 پیج فعال
+            🚀 پیج
           </button>
           <button class="tab-btn" data-tab="agent" id="tabAgent">
             👤 عضو
@@ -149,7 +152,12 @@
           </div>
         </div>
 
-        <!-- Tab 2: Team Message Center (No need to go back to chat!) -->
+        <!-- Tab 2: Video & Caption Outputs Preview -->
+        <div class="panel-section tab-content" id="panelOutputs" hidden>
+          <div id="outputsFeed" class="agent-detail-body"></div>
+        </div>
+
+        <!-- Tab 3: Team Message Center (No need to go back to chat!) -->
         <div class="panel-section tab-content" id="panelMessages" hidden>
           <div class="team-chat-feed" id="teamChatFeed"></div>
           <div class="task-input-row" style="margin-top:10px;">

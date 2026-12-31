@@ -28,13 +28,16 @@ const toggleAutoBtn = document.getElementById('toggleAutoBtn');
 const moreMenuBtn = document.getElementById('moreMenuBtn');
 const moreDropdown = document.getElementById('moreDropdown');
 const tabInbox = document.getElementById('tabInbox');
+const tabOutputs = document.getElementById('tabOutputs');
 const tabMessages = document.getElementById('tabMessages');
 const tabLaunch = document.getElementById('tabLaunch');
 const tabAgent = document.getElementById('tabAgent');
 const panelInbox = document.getElementById('panelInbox');
+const panelOutputs = document.getElementById('panelOutputs');
 const panelMessages = document.getElementById('panelMessages');
 const panelLaunch = document.getElementById('panelLaunch');
 const panelAgent = document.getElementById('panelAgent');
+const outputsFeed = document.getElementById('outputsFeed');
 const teamChatFeed = document.getElementById('teamChatFeed');
 const ownerMessageInput = document.getElementById('ownerMessageInput');
 const sendOwnerMsgBtn = document.getElementById('sendOwnerMsgBtn');
@@ -63,6 +66,7 @@ function applyServerState(data) {
   state.deputyAutoCount = data.deputyAutoCount || 0;
   state.goals = data.goals || {};
   state.launchBlueprint = data.launchBlueprint || {};
+  state.reelOutputs = data.reelOutputs || [];
   state.reelPipeline = data.reelPipeline || {};
   state.teamMessages = data.teamMessages || [];
   state.logs = data.logs || [];
@@ -86,10 +90,12 @@ function applyServerState(data) {
 function setActiveTab(tab) {
   state.activeTab = tab;
   tabInbox.classList.toggle('active', tab === 'inbox');
+  tabOutputs.classList.toggle('active', tab === 'outputs');
   tabMessages.classList.toggle('active', tab === 'messages');
   tabLaunch.classList.toggle('active', tab === 'launch');
   tabAgent.classList.toggle('active', tab === 'agent');
   panelInbox.hidden = tab !== 'inbox';
+  panelOutputs.hidden = tab !== 'outputs';
   panelMessages.hidden = tab !== 'messages';
   panelLaunch.hidden = tab !== 'launch';
   panelAgent.hidden = tab !== 'agent';
@@ -431,9 +437,38 @@ function renderTeamMessages() {
   `).join('');
 }
 
+function renderOutputs() {
+  const items = state.reelOutputs || [];
+  const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (items.length === 0) {
+    outputsFeed.innerHTML = `<div class="empty-state">هنوز ویدیویی آماده نشده است.</div>`;
+    return;
+  }
+  outputsFeed.innerHTML = items.map(item => `
+    <div class="output-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span class="output-slot-pill">⏰ ${item.slot}</span>
+        <span style="font-size:10.5px; color:#86efac;">${item.status}</span>
+      </div>
+      <strong style="font-size:13px; color:#f8fafc;">🎬 ${item.title}</strong>
+      <div style="font-size:11px; color:#94a3b8;">${item.specs}</div>
+      <div style="font-size:11.5px; color:#cbd5e1;">${item.summary}</div>
+      ${isLocal ? `<video class="output-video-preview" controls preload="metadata" src="/media/${item.fileName}"></video>` : ''}
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="font-size:11.5px;">📝 کپشن آماده و هشتگ‌ها:</strong>
+          <button class="btn btn-secondary" style="padding:3px 8px; font-size:10.5px;" data-copy-caption="${item.id}">کپی کپشن</button>
+        </div>
+        <pre class="caption-box">${item.caption}</pre>
+      </div>
+    </div>
+  `).join('');
+}
+
 function renderAll() {
   renderRoom();
   renderQueueAndDigest();
+  renderOutputs();
   renderTeamMessages();
   renderLaunchBlueprint();
   renderInspector();
@@ -442,6 +477,18 @@ function renderAll() {
 document.addEventListener('click', async (e) => {
   if (!e.target.closest('.more-menu-wrap')) {
     moreDropdown.hidden = true;
+  }
+
+  const copyBtn = e.target.closest('button[data-copy-caption]');
+  if (copyBtn) {
+    const id = copyBtn.dataset.copyCaption;
+    const item = (state.reelOutputs || []).find(o => o.id === id);
+    if (item && navigator.clipboard) {
+      navigator.clipboard.writeText(item.caption);
+      copyBtn.textContent = '✓ کپی شد';
+      setTimeout(() => { copyBtn.textContent = 'کپی کپشن'; }, 1500);
+    }
+    return;
   }
 
   const ideaBtn = e.target.closest('button[data-select-idea]');
@@ -498,6 +545,7 @@ document.addEventListener('click', async (e) => {
 });
 
 tabInbox.addEventListener('click', () => setActiveTab('inbox'));
+tabOutputs.addEventListener('click', () => setActiveTab('outputs'));
 tabMessages.addEventListener('click', () => setActiveTab('messages'));
 tabLaunch.addEventListener('click', () => setActiveTab('launch'));
 tabAgent.addEventListener('click', () => setActiveTab('agent'));
