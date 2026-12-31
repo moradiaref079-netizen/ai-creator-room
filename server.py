@@ -33,6 +33,9 @@ MENTOR_UPGRADES = {
     "deputy": [
         "قانون جدید تفویض: درخواست‌های عادی تحلیل و تدوین خودکار تایید شوند؛ فقط انتشار و استخدام به مدیر اصلی ارجاع شود."
     ],
+    "mohammad": [
+        "تکنیک فرماندهی: تبدیل فوری دستور مدیر به تسک‌های تخصصی مجزا برای تک‌تک اعضای تیم و نصب آن روی تابلوی هدف فردا."
+    ],
     "competitor": [
         "تکنیک جدید: تحلیل «Retention Curve» پیج‌های تاریخ ایران در ۳ ثانیه اول به جای صرفاً شمارش لایک.",
         "آپدیت مقاله: پیج‌های تاریخ با روایت معمایی («رازی که در کتاب تاریخ نگفتند») ۲.۸ برابر بیشتر Share می‌گیرند."
@@ -65,6 +68,32 @@ MENTOR_UPGRADES = {
 }
 
 AGENT_PROFILES = [
+    {
+        "id": "mohammad",
+        "name": "محمد (فرمانده و رابط شما)",
+        "role": "رابط مستقیم مالک · ابلاغ دستور ریلز فردا به کل تیم",
+        "aiModel": "Gemini Hydrogen",
+        "isCommander": True,
+        "color": "#38bdf8",
+        "hair": "#0f172a",
+        "shirt": "#0369a1",
+        "skin": "#f5cba7",
+        "prop": "🎙️",
+        "glasses": False,
+        "sop": [
+            "۱. دریافت مستقیم دستور شما درباره موضوع و هدف ریلز فردا.",
+            "۲. تبدیل فوری دستور به وظایف مشخص برای رادار، اسپارک، پرامپت‌نویس، ناظر، پالس، اکو و کوانت.",
+            "۳. ثبت هدف جدید روی تابلوی دیوار و پیگیری تا آماده شدن کامل ریلز."
+        ],
+        "autonomous_tasks": [
+            "دریافت دستورهای شما و هماهنگی تک‌تک اعضا روی موضوع ریلز فردا",
+            "نظارت بر اجرای دقیق هدف ریلز فردا توسط کل تیم"
+        ],
+        "outputs": [
+            "آماده دریافت دستور شما هستم! روی من بزنید و موضوع ریلز فردا را بگویید تا کل تیم روی آن قفل شوند."
+        ],
+        "requests": []
+    },
     {
         "id": "deputy",
         "name": "آرش (مدیرعامل اجرایی)",
@@ -545,6 +574,26 @@ def load_or_init_state():
                 data = json.load(f)
             if "agents" in data and len(data["agents"]) >= 6:
                 profile_models = {p["id"]: p.get("aiModel", "Gemini Helium") for p in AGENT_PROFILES}
+                existing_ids = {a["id"] for a in data["agents"]}
+                if "mohammad" not in existing_ids:
+                    moh_profile = next(p for p in AGENT_PROFILES if p["id"] == "mohammad")
+                    data["agents"].insert(0, {
+                        **moh_profile,
+                        "status": "working",
+                        "pendingRequest": None,
+                        "pendingHire": None,
+                        "approvedCount": 0,
+                        "autoApprovedByDeputy": 0,
+                        "completedCycles": 1,
+                        "level": 1,
+                        "xp": 35,
+                        "xpToNext": 100,
+                        "rank": get_rank(1),
+                        "learnedLessons": ["رابط مستقیم شما برای تعیین موضوع ریلز فردا و هدایت کل تیم."],
+                        "currentTask": moh_profile["autonomous_tasks"][0],
+                        "sampleOutput": moh_profile["outputs"][0],
+                        "lastUpdated": now_str()
+                    })
                 for a in data["agents"]:
                     a.setdefault("aiModel", profile_models.get(a["id"], "Gemini Helium"))
                     a.setdefault("chatHistory", [
@@ -920,17 +969,50 @@ class StudioHandler(BaseHTTPRequestHandler):
                 if agent and msg_text:
                     hist = agent.setdefault("chatHistory", [])
                     hist.append({"sender": "user", "time": now_str(), "text": msg_text})
-                    reply = generate_agent_reply(agent, msg_text)
+
+                    if agent.get("isCommander") or agent["id"] == "mohammad":
+                        # Mohammad updates the Wall Goal & assigns specialized tasks to the entire team!
+                        STATE.setdefault("goals", {})["daily"] = f"هدف ریلز فردا: {msg_text}"
+                        role_orders = {
+                            "competitor": f"بررسی رقبای وایرال در موضوع «{msg_text}»",
+                            "ideas": f"طراحی ۳ هوک ۳ ثانیه‌ای و سناریو برای «{msg_text}»",
+                            "prompt_pro": f"نگارش پرامپت NotebookLM درباره «{msg_text}»",
+                            "qc_anim": f"کنترل ابعاد ۹:۱۶، انیمیشن و لحن روانی «{msg_text}»",
+                            "trends": f"استخراج مقالات معتبر و ساعت طلایی برای «{msg_text}»",
+                            "comments": f"نگارش کپشن تعاملی و سوال پایانی درباره «{msg_text}»",
+                            "quant": f"محاسبه احتمال وایرال شدن و زمان اوج ویو برای «{msg_text}»",
+                            "strategist": f"طراحی کاور و هماهنگی خروجی نهایی «{msg_text}»"
+                        }
+                        assigned_names = []
+                        for a in STATE["agents"]:
+                            if a["id"] not in ("mohammad", "deputy"):
+                                a["currentTask"] = role_orders.get(a["id"], f"کار تخصصی روی ریلز فردا: «{msg_text}»")
+                                a["lastUpdated"] = now_str()
+                                assigned_names.append(a["name"].split(" ")[0])
+
+                        reply = (
+                            f"چشم! دستور شما درباره «{msg_text}» روی تابلوی هدف فردا ثبت شد و الان به همه تیم "
+                            f"({', '.join(assigned_names)}) ابلاغ کردم تا ریلز فردا دقیقاً روی همین هدف ساخته شود."
+                        )
+                        add_message_locked(
+                            "🎙️ محمد ← کل تیم",
+                            f"دستور جدید مالک برای ریلز فردا: «{msg_text}». همه اعضا روی این هدف متمرکز شوند!",
+                            to_team=True
+                        )
+                        add_log_locked(f"🎙️ محمد دستور ریلز فردا («{msg_text}») را به کل تیم ابلاغ کرد.", "allow")
+                    else:
+                        reply = generate_agent_reply(agent, msg_text)
+                        agent["currentTask"] = f"در حال انجام درخواست مستقیم شما: «{msg_text}»"
+                        add_log_locked(f"💬 گفتگوی مستقیم با {agent['name']} ({agent.get('aiModel', 'Gemini')})", "info")
+
                     hist.append({"sender": "agent", "time": now_str(), "text": reply})
                     agent["chatHistory"] = hist[-20:]
-                    agent["currentTask"] = f"در حال انجام درخواست مستقیم شما: «{msg_text}»"
                     agent["lastUpdated"] = now_str()
                     add_message_locked(
                         f"{agent['prop']} {agent['name']} ← 🏆 شما (گفتگوی مستقیم)",
                         reply,
                         to_team=False
                     )
-                    add_log_locked(f"💬 گفتگوی مستقیم با {agent['name']} ({agent.get('aiModel', 'Gemini')})", "info")
                     save_state(STATE)
                 self._send_json(STATE)
                 return
